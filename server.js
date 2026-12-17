@@ -26,13 +26,14 @@ app.get("/", (req, res) => {
     res.send("Student Task Tracker Push Server is running!");
 });
 
+// Save a device subscription for a specific user
 app.post("/subscribe", async (req, res) => {
     try {
-        const subscription = req.body;
+        const { subscription, userId } = req.body;
 
-        if (!subscription.endpoint || !subscription.keys) {
+        if (!userId || !subscription?.endpoint || !subscription?.keys) {
             return res.status(400).json({
-                error: "Invalid subscription"
+                error: "User ID and valid subscription are required"
             });
         }
 
@@ -40,7 +41,8 @@ app.post("/subscribe", async (req, res) => {
             .from("subscriptions")
             .upsert({
                 endpoint: subscription.endpoint,
-                subscription: subscription
+                subscription,
+                user_id: userId
             }, {
                 onConflict: "endpoint"
             });
@@ -59,14 +61,21 @@ app.post("/subscribe", async (req, res) => {
     }
 });
 
-const PORT = process.env.PORT || 3000;
+// Send a notification to one user's subscribed devices
 app.post("/send-notification", async (req, res) => {
     try {
-        const { title, body } = req.body;
+        const { userId, title, body } = req.body;
+
+        if (!userId) {
+            return res.status(400).json({
+                error: "User ID is required"
+            });
+        }
 
         const { data, error } = await supabase
             .from("subscriptions")
-            .select("subscription");
+            .select("subscription")
+            .eq("user_id", userId);
 
         if (error) throw error;
 
@@ -83,18 +92,21 @@ app.post("/send-notification", async (req, res) => {
         );
 
         res.json({
-            message: "Notifications sent",
+            message: "Notifications processed",
             sent: results.filter(r => r.status === "fulfilled").length,
             failed: results.filter(r => r.status === "rejected").length
         });
 
     } catch (error) {
         console.error(error);
-        res.status(500).json({ error: "Notification sending failed" });
+        res.status(500).json({
+            error: "Notification sending failed"
+        });
     }
 });
+
+const PORT = process.env.PORT || 3000;
+
 app.listen(PORT, () => {
     console.log(`Push server running on port ${PORT}`);
 });
-
-
