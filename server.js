@@ -75,6 +75,7 @@ app.post("/subscribe", async (req, res) => {
 // 3. SEND TEST NOTIFICATION
 // ======================================
 
+
 app.post("/send-notification", async (req, res) => {
     try {
         const { title, body, userId } = req.body;
@@ -92,20 +93,27 @@ app.post("/send-notification", async (req, res) => {
 
         if (error) throw error;
 
+        if (!data || data.length === 0) {
+            return res.status(404).json({
+                error: "No subscriptions found"
+            });
+        }
+
         const results = await Promise.allSettled(
             data.map(row =>
                 webpush.sendNotification(
                     row.subscription,
                     JSON.stringify({
                         title: title || "Student Task Tracker 💜",
-                        body: body || "Your notification system is working!"
+                        body: body || "Testing notifications while the app is closed!"
                     })
                 )
             )
         );
 
         res.json({
-            message: "Notifications processed",
+            message: "Notification test completed",
+            subscriptionsFound: data.length,
             sent: results.filter(r => r.status === "fulfilled").length,
             failed: results.filter(r => r.status === "rejected").length
         });
@@ -118,6 +126,7 @@ app.post("/send-notification", async (req, res) => {
         });
     }
 });
+
 
 // ======================================
 // 4. AUTOMATIC DUE DATE REMINDERS
