@@ -1,3 +1,4 @@
+
 require("dotenv").config();
 
 const express = require("express");
@@ -135,6 +136,7 @@ app.post("/check-due-tasks", async (req, res) => {
     }
 
     try {
+        // Get today's date in Indian timezone
         const today = new Intl.DateTimeFormat("en-CA", {
             timeZone: "Asia/Kolkata",
             year: "numeric",
@@ -151,10 +153,14 @@ app.post("/check-due-tasks", async (req, res) => {
 
         if (error) throw error;
 
+        // FIX: Declare tasksFound
+        const tasksFound = dueTasks.length;
+
         let sent = 0;
         let failed = 0;
         let skipped = 0;
 
+        // Process each task
         for (const task of dueTasks) {
 
             // Check whether reminder was already processed
@@ -204,7 +210,7 @@ app.post("/check-due-tasks", async (req, res) => {
                 }
             }
 
-            // Record only if at least one device received the notification
+            // Save reminder only if at least one notification succeeded
             if (taskSent > 0) {
                 const { error: saveError } = await supabase
                     .from("sent_reminders")
@@ -220,14 +226,16 @@ app.post("/check-due-tasks", async (req, res) => {
             }
         }
 
-       res.json({
-    success: true,
-    message: "Reminder check completed",
-    tasksFound,
-    sent,
-    failed,
-    skipped
-});
+        // Small response for cron-job.org
+        res.json({
+            success: true,
+            message: "Reminder check completed",
+            tasksFound: tasksFound,
+            sent: sent,
+            failed: failed,
+            skipped: skipped
+        });
+
     } catch (error) {
         console.error("Due-date check error:", error);
 
