@@ -220,14 +220,14 @@ app.post("/check-due-tasks", async (req, res) => {
             }
         }
 
-        res.json({
-            message: "Due-date check completed",
-            tasksFound: dueTasks.length,
-            sent,
-            failed,
-            skipped
-        });
-
+       res.json({
+    success: true,
+    message: "Reminder check completed",
+    tasksFound,
+    sent,
+    failed,
+    skipped
+});
     } catch (error) {
         console.error("Due-date check error:", error);
 
